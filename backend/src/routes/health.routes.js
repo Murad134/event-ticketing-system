@@ -4,6 +4,16 @@ import { sendSuccess } from '../utils/response.js';
 
 const router = Router();
 
+/**
+ * @openapi
+ * /health:
+ *   get:
+ *     tags: [System]
+ *     summary: Verify API and PostgreSQL database connectivity
+ *     responses:
+ *       200:
+ *         description: Service and database are healthy
+ */
 router.get('/', async (_req, res, next) => {
   try {
     const dbOk = await checkDatabaseConnection();

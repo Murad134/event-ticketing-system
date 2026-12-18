@@ -10,6 +10,14 @@ import {
   listTicketTypesByEventIds,
 } from '../ticketTypes/ticketTypes.repo.js';
 import {
+  findActiveBookingsForEventForUpdate,
+  findBookingItems,
+  releaseTicketTypeReservedInventory,
+  updateBookingStatus,
+} from '../bookings/bookings.repo.js';
+import { executeRefundInsideTransaction } from '../payments/payments.service.js';
+import { releaseReservedPromoUsage } from '../promos/promos.repo.js';
+import {
   createEvent,
   findEventById,
   findEventByIdForUpdate,
@@ -237,13 +245,53 @@ export async function cancelEvent(eventId, user) {
       );
     }
 
-    await updateEventStatus(client, eventId, {
+    const cancelledAt = new Date().toISOString();
+    const updatedEvent = await updateEventStatus(client, eventId, {
       status: 'CANCELLED',
-      cancelledAt: new Date().toISOString(),
+      cancelledAt,
     });
-    const updated = await findEventById(eventId, client);
+
+    // Atomically reconcile all active bookings for this event in deterministic ID order
+    const activeBookings = await findActiveBookingsForEventForUpdate(client, eventId);
+    let cancelledPendingCount = 0;
+    let refundedConfirmedCount = 0;
+
+    for (const booking of activeBookings) {
+      if (booking.status === 'PENDING') {
+        const items = await findBookingItems(booking.id, client);
+        for (const item of items) {
+          await releaseTicketTypeReservedInventory(client, {
+            ticketTypeId: item.ticket_type_id,
+            quantity: item.quantity,
+          });
+        }
+        await releaseReservedPromoUsage(client, booking.id);
+        await updateBookingStatus(client, booking.id, {
+          status: 'CANCELLED',
+          cancelledAt,
+        });
+        cancelledPendingCount += 1;
+      } else if (booking.status === 'CONFIRMED') {
+        await executeRefundInsideTransaction(client, {
+          booking,
+          event: updatedEvent,
+          idempotencyKey: `event-cancel-${booking.id}`,
+          reasonOverride: 'EVENT_CANCELLED',
+        });
+        refundedConfirmedCount += 1;
+      }
+    }
+
+    const hydrated = await findEventById(eventId, client);
     const ticketTypes = await listTicketTypesByEventId(eventId, client);
-    return { ...updated, ticket_types: ticketTypes };
+    return {
+      ...hydrated,
+      ticket_types: ticketTypes,
+      reconciliation: {
+        cancelledPendingCount,
+        refundedConfirmedCount,
+      },
+    };
   });
 }
 

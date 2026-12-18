@@ -57,3 +57,65 @@ export function paisaToDisplayString(paisa) {
   const fraction = (abs % 100n).toString().padStart(2, '0');
   return `${sign}${whole}.${fraction}`;
 }
+
+export function calculatePromoDiscount({ subtotalPaisa, discountType, discountValue }) {
+  const subtotal = toPaisaBigInt(subtotalPaisa);
+  const value = toPaisaBigInt(discountValue);
+
+  if (subtotal <= 0n || value <= 0n) {
+    return 0n;
+  }
+
+  let discount = 0n;
+  if (discountType === 'PERCENTAGE') {
+    discount = calculatePercentHalfUp(subtotal, value);
+  } else if (discountType === 'FIXED') {
+    discount = value;
+  } else {
+    throw new TypeError(`Unsupported discount type: ${discountType}`);
+  }
+
+  return discount > subtotal ? subtotal : discount;
+}
+
+/**
+ * Proportionally allocates a total integer discount across line items such that:
+ * 1) sum(allocations) === totalDiscount (when totalDiscount <= sum(lineTotals))
+ * 2) 0 <= allocation[i] <= lineTotals[i]
+ */
+export function allocateDiscountAcrossItems(lineTotalsPaisa, totalDiscountPaisa) {
+  const lines = lineTotalsPaisa.map((v) => toPaisaBigInt(v));
+  const totalDiscount = toPaisaBigInt(totalDiscountPaisa);
+  const subtotal = lines.reduce((acc, v) => acc + v, 0n);
+
+  if (lines.length === 0 || totalDiscount <= 0n || subtotal <= 0n) {
+    return lines.map(() => 0n);
+  }
+
+  const cappedTotal = totalDiscount > subtotal ? subtotal : totalDiscount;
+  const allocations = [];
+  let remainingDiscount = cappedTotal;
+  let remainingSubtotal = subtotal;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (i === lines.length - 1) {
+      const alloc = remainingDiscount > line ? line : remainingDiscount;
+      allocations.push(alloc);
+      remainingDiscount -= alloc;
+    } else {
+      let alloc = remainingSubtotal > 0n ? (remainingDiscount * line) / remainingSubtotal : 0n;
+      if (alloc > line) {
+        alloc = line;
+      }
+      if (alloc > remainingDiscount) {
+        alloc = remainingDiscount;
+      }
+      allocations.push(alloc);
+      remainingDiscount -= alloc;
+      remainingSubtotal -= line;
+    }
+  }
+
+  return allocations;
+}

@@ -50,3 +50,17 @@ export async function findRevokedTokenByJti(jti) {
   );
   return result.rows[0] ?? null;
 }
+
+export async function findActiveUserAndRevocationStatus({ userId, jti }) {
+  const result = await query(
+    `SELECT u.id, u.name, u.email, u.role, u.created_at, u.updated_at,
+            EXISTS (
+              SELECT 1 FROM revoked_tokens rt
+              WHERE rt.jti = $2 AND rt.expires_at > NOW()
+            ) AS is_revoked
+     FROM users u
+     WHERE u.id = $1`,
+    [userId, jti],
+  );
+  return result.rows[0] ?? null;
+}
