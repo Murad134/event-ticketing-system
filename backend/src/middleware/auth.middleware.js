@@ -56,3 +56,11 @@ export function authorize(...allowedRoles) {
     return next();
   };
 }
+
+export async function optionalAuthenticate(req, _res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) {
+    return next();
+  }
+  return authenticate(req, _res, next);
+}
