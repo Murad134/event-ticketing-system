@@ -283,7 +283,15 @@ describe('Events & Ticket Types Integration Tests', () => {
   test('Swagger OpenAPI spec is served at /api-docs.json', async () => {
     const res = await request(app).get('/api-docs.json');
     expect(res.status).toBe(200);
+    expect(res.body.paths['/health']).toBeDefined();
+    expect(res.body.paths['/auth/register']).toBeDefined();
+    expect(res.body.paths['/auth/login']).toBeDefined();
     expect(res.body.paths['/events']).toBeDefined();
     expect(res.body.paths['/events/{eventId}/ticket-types']).toBeDefined();
+    expect(res.body.paths['/bookings']).toBeDefined();
+    expect(res.body.paths['/bookings/{id}/pay']).toBeDefined();
+    expect(res.body.paths['/bookings/{id}/refund']).toBeDefined();
+    expect(res.body.paths['/promos']).toBeDefined();
+    expect(res.body.paths['/reports/events/{id}/summary']).toBeDefined();
   });
 });

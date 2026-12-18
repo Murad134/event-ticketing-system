@@ -50,7 +50,11 @@ export function errorHandler(err, _req, res, _next) {
         message: issue.message,
       })),
     });
-  } else if (err?.name === 'JsonWebTokenError' || err?.name === 'TokenExpiredError') {
+  } else if (
+    err?.name === 'JsonWebTokenError' ||
+    err?.name === 'TokenExpiredError' ||
+    err?.name === 'NotBeforeError'
+  ) {
     normalized = new AppError('Invalid or expired authentication token', {
       statusCode: 401,
       code: 'INVALID_TOKEN',

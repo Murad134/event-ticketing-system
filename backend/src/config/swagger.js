@@ -73,6 +73,40 @@ const options = {
             capacity: { type: 'integer', minimum: 1 },
           },
         },
+        CreatePromoInput: {
+          type: 'object',
+          required: ['code', 'discountType', 'discountValue', 'maxUses', 'validUntil'],
+          properties: {
+            eventId: { type: 'string', format: 'uuid', nullable: true },
+            code: { type: 'string', example: 'VIP20' },
+            discountType: { type: 'string', enum: ['PERCENTAGE', 'FIXED'] },
+            discountValue: { type: 'string', example: '20' },
+            maxUses: { type: 'integer', minimum: 1, example: 50 },
+            maxUsesPerUser: { type: 'integer', minimum: 1, example: 1 },
+            minPurchasePaisa: { type: 'string', example: '100000' },
+            validUntil: { type: 'string', format: 'date-time', example: '2027-06-15T19:00:00Z' },
+          },
+        },
+        CreateBookingInput: {
+          type: 'object',
+          required: ['eventId', 'items'],
+          properties: {
+            eventId: { type: 'string', format: 'uuid' },
+            items: {
+              type: 'array',
+              items: {
+                type: 'object',
+                required: ['ticketTypeId', 'quantity'],
+                properties: {
+                  ticketTypeId: { type: 'string', format: 'uuid' },
+                  quantity: { type: 'integer', minimum: 1, maximum: 20 },
+                },
+              },
+            },
+            promoCode: { type: 'string', example: 'EARLYBIRD20' },
+            idempotencyKey: { type: 'string' },
+          },
+        },
       },
     },
   },

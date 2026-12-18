@@ -41,7 +41,7 @@ export class ConflictError extends AppError {
 }
 
 export class UnprocessableError extends AppError {
-  constructor(message = 'Request cannot be processed', code = 'UNPROCESSABLE_ENTITY') {
-    super(message, { statusCode: 422, code });
+  constructor(message = 'Request cannot be processed', code = 'UNPROCESSABLE_ENTITY', details = null) {
+    super(message, { statusCode: 422, code, details });
   }
 }

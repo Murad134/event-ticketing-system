@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f6f3ec;
+    color: #141311;
+    background-image:
+      radial-gradient(at 15% 0%, rgba(200, 75, 49, 0.06) 0px, transparent 48%),
+      radial-gradient(at 88% 12%, rgba(161, 98, 7, 0.05) 0px, transparent 42%);
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

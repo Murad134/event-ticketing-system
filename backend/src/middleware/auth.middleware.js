@@ -1,4 +1,4 @@
-import { findRevokedTokenByJti, findUserById } from '../modules/auth/auth.repo.js';
+import { findActiveUserAndRevocationStatus } from '../modules/auth/auth.repo.js';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 
@@ -19,16 +19,18 @@ export async function authenticate(req, _res, next) {
       throw new UnauthorizedError('Invalid token payload', 'INVALID_TOKEN');
     }
 
-    const revoked = await findRevokedTokenByJti(payload.jti);
-    if (revoked) {
+    const row = await findActiveUserAndRevocationStatus({
+      userId: payload.sub,
+      jti: payload.jti,
+    });
+    if (!row) {
+      throw new UnauthorizedError('User account no longer exists', 'USER_NOT_FOUND');
+    }
+    if (row.is_revoked) {
       throw new UnauthorizedError('Token has been revoked', 'TOKEN_REVOKED');
     }
 
-    const user = await findUserById(payload.sub);
-    if (!user) {
-      throw new UnauthorizedError('User account no longer exists', 'USER_NOT_FOUND');
-    }
-
+    const { is_revoked: _ignored, ...user } = row;
     req.user = user;
     req.auth = {
       jti: payload.jti,
